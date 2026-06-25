@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+snapshots/
+cat_stats.json
+cat_visit.log
+*.png
+*.jpg
+yolov8n.pt
+.DS_Store

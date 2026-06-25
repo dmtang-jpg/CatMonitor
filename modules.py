@@ -126,3 +126,83 @@ class AlertManager:
             self.last_snap[tid] = now
             return True
         return False
+
+
+class CatStats:
+    """猫来访统计 — JSON 持久化，追踪每日/每周访问次数。"""
+
+    def __init__(self, db_path="cat_stats.json"):
+        self.db_path = db_path
+        self.data = {"visits": [], "daily": {}}
+        self._load()
+
+    def record_visit(self, tid):
+        now = time.time()
+        today = time.strftime("%Y-%m-%d")
+        entry = {"tid": tid, "time": now, "date": today}
+        self.data.setdefault("visits", []).append(entry)
+        # 按日汇总
+        self.data.setdefault("daily", {})
+        self.data["daily"][today] = self.data["daily"].get(today, 0) + 1
+        self._save()
+
+    def summary(self) -> str:
+        today = time.strftime("%Y-%m-%d")
+        total = len(self.data.get("visits", []))
+        today_count = self.data.get("daily", {}).get(today, 0)
+        return f"📊 总访问: {total} 次 | 今日: {today_count} 次"
+
+    def _load(self):
+        import json
+        try:
+            with open(self.db_path) as f:
+                self.data = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            self.data = {"visits": [], "daily": {}}
+
+    def _save(self):
+        import json
+        with open(self.db_path, "w") as f:
+            json.dump(self.data, f, ensure_ascii=False, indent=2)
+
+
+def cleanup_snapshots(save_dir: str, max_age_days: int = 30, max_count: int = 500):
+    """清理过期抓拍，控制目录大小。"""
+    import glob
+    now = time.time()
+    files = sorted(glob.glob(os.path.join(save_dir, "*.jpg")), key=os.path.getctime)
+    # 按数量清理
+    while len(files) > max_count:
+        os.remove(files[0])
+        files.pop(0)
+        logger.info(f"清理旧抓拍: {files[0]}")
+    # 按时间清理
+    for f in files:
+        if os.path.getctime(f) < now - max_age_days * 86400:
+            os.remove(f)
+            logger.info(f"清理过期抓拍: {f}")
+
+
+def push_notification(message: str, token: str = "", ptype: str = "",
+                      title: str = "🐱 猫猫监测"):
+    """发送通知推送（支持 PUSHPLUS / 钉钉机器人 / Bark）。"""
+    if not token:
+        return  # 未配置，静默跳过
+    try:
+        import requests
+        if ptype == "pushplus":
+            requests.post("https://www.pushplus.plus/send",
+                          json={"token": token, "title": title, "content": message}, timeout=5)
+            logger.info("PUSHPLUS 推送成功")
+        elif ptype == "dingtalk":
+            requests.post(f"https://oapi.dingtalk.com/robot/send?access_token={token}",
+                          json={"msgtype": "text", "text": {"content": f"{title}\n{message}"}},
+                          timeout=5)
+            logger.info("钉钉推送成功")
+        elif ptype == "bark":
+            import urllib.parse
+            requests.get(f"https://api.day.app/{token}/{urllib.parse.quote(title)}?"
+                         f"body={urllib.parse.quote(message)}", timeout=5)
+            logger.info("Bark 推送成功")
+    except Exception as e:
+        logger.warning(f"推送失败: {e}")
