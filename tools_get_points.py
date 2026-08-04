@@ -32,23 +32,24 @@ def pick_points():
                 print(f"\n复制填入config:")
                 print(f"FEED_ZONE_POLY = {pts}")
 
-    cv2.namedWindow(win_name)
-    cv2.setMouseCallback(win_name, mouse_click)
-    cv2.imshow(win_name, frame)
+    try:
+        cv2.namedWindow(win_name)
+        cv2.setMouseCallback(win_name, mouse_click)
+        cv2.imshow(win_name, frame)
 
-    print("请点击投喂区域四个角（左上→右上→右下→左下）")
-    print("按任意键退出（即使没点够4个）")
+        print("请点击投喂区域四个角（左上→右上→右下→左下）")
+        print("按任意键退出（即使没点够4个）")
 
-    while True:
-        key = cv2.waitKey(100) & 0xFF
-        if key != 255:  # 有按键按下
-            break
-        # 检测窗口是否被关闭
-        if cv2.getWindowProperty(win_name, cv2.WND_PROP_VISIBLE) < 1:
-            break
-
-    cv2.destroyAllWindows()
-    cap.release()
+        while True:
+            key = cv2.waitKey(100) & 0xFF
+            if key != 255:  # 有按键按下
+                break
+            # 检测窗口是否被关闭
+            if cv2.getWindowProperty(win_name, cv2.WND_PROP_VISIBLE) < 1:
+                break
+    finally:
+        cv2.destroyAllWindows()
+        cap.release()
 
     if len(pts) == 4:
         print(f"\n✅ 最终配置:")

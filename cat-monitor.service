@@ -1,0 +1,22 @@
+[Unit]
+Description=Cat Monitor - AI Cat Feeding Zone Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dmt
+WorkingDirectory=/home/dmt/projects/cat-monitor/CatMonitor
+ExecStart=/home/dmt/projects/cat-monitor/CatMonitor/venv/bin/python /home/dmt/projects/cat-monitor/CatMonitor/main.py
+Restart=always
+RestartSec=10
+RestartSteps=5
+RestartMaxDelaySec=300
+StandardOutput=journal
+StandardError=journal
+
+# Environment
+Environment="PATH=/home/dmt/projects/cat-monitor/CatMonitor/venv/bin:/usr/local/bin:/usr/bin:/bin"
+
+[Install]
+WantedBy=multi-user.target

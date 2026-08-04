@@ -4,7 +4,10 @@ __pycache__/
 snapshots/
 cat_stats.json
 cat_visit.log
+*.log
+cat_reid/
 *.png
 *.jpg
 yolov8n.pt
 .DS_Store
+bilibili_stream.json
